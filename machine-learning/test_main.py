@@ -2558,7 +2558,7 @@ class TestPredictionEndpoints:
         self, asset: Callable[[str], bytes], responses: dict[str, Any], deployed_app: TestClient
     ) -> None:
         response = deployed_app.post(
-            "http://localhost:3003/predict",
+            "http://localhost:3003/predict/image",
             data={"entries": json.dumps({"clip": {"visual": {"modelName": "ViT-B-32__openai"}}})},
             files={"image": asset("albums/nature/silver_fir.jpg")},
         )
@@ -2568,7 +2568,7 @@ class TestPredictionEndpoints:
 
     def test_clip_text_endpoint(self, responses: dict[str, Any], deployed_app: TestClient) -> None:
         response = deployed_app.post(
-            "http://localhost:3003/predict",
+            "http://localhost:3003/predict/text",
             data={
                 "entries": json.dumps({"clip": {"textual": {"modelName": "ViT-B-32__openai"}}}),
                 "text": "a photo of a forest",
@@ -2584,7 +2584,7 @@ class TestPredictionEndpoints:
         expected = responses["facial-recognition"]
 
         response = deployed_app.post(
-            "http://localhost:3003/predict",
+            "http://localhost:3003/predict/image",
             data={
                 "entries": json.dumps(
                     {
