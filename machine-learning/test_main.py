@@ -2561,7 +2561,7 @@ class TestPredictionEndpoints:
         expected = responses["facial-recognition"]
 
         response = deployed_app.post(
-            "http://localhost:3003/predict/image",
+            "http://localhost:3003/predict/face",
             data={
                 "entries": json.dumps(
                     {
@@ -2621,3 +2621,31 @@ class TestPredictionEndpoints:
             assert actual["box"][box] == pytest.approx(
                 expected["box"][8 * expected_line : 8 * expected_line + 8], abs=0.01
             )
+
+    def test_disabled_tasks(self, mocker: MockerFixture, deployed_app: TestClient) -> None:
+        # Text task disabled
+        mocker.patch.object(settings, "enabled_tasks", { "face", "image" })
+        response = deployed_app.post(
+            "http://localhost:3003/predict/text",
+            data=None,
+            files=None
+        )
+        assert response.status_code == 422
+
+        # Image task disabled
+        mocker.patch.object(settings, "enabled_tasks", { "face", "text" })
+        response = deployed_app.post(
+            "http://localhost:3003/predict/image",
+            data=None,
+            files=None
+        )
+        assert response.status_code == 422
+
+        # Face task disabled
+        mocker.patch.object(settings, "enabled_tasks", { "image", "text" })
+        response = deployed_app.post(
+            "http://localhost:3003/predict/face",
+            data=None,
+            files=None
+        )
+        assert response.status_code == 422
