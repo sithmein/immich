@@ -80,7 +80,7 @@ class Settings(BaseSettings):
     max_batch_size: MaxBatchSize = MaxBatchSize()
     model_organization: ModelOrganization = ModelOrganization.APP
     model_revision: str = "main"
-    enabled_tasks : Annotated[Set[str], NoDecode] = { "face", "image", "text" }
+    enabled_tasks : Annotated[Set[str], NoDecode] = { "face", "image", "text", "ocr" }
 
     @property
     def legacy_models(self) -> bool:
