@@ -41,10 +41,31 @@ RUN --mount=type=cache,id=pnpm,target=/buildcache/pnpm-store \
 RUN --mount=type=cache,id=pnpm,target=/buildcache/pnpm-store \
   SHARP_FORCE_GLOBAL_LIBVIPS=true pnpm --config.verify-deps-before-run=false --dir /output/server-pruned/node_modules/sharp exec npm run build
 
-FROM sdk AS web
+# The web build output is platform-independent, so build it natively instead of under emulation.
+# base-server-dev-native must be passed as build context pointing to the same image as the builder stage, see build.sh
+FROM --platform=$BUILDPLATFORM base-server-dev-native AS web
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+  CI=1 \
+  COREPACK_HOME=/tmp \
+  PNPM_HOME=/buildcache/pnpm-store \
+  PATH="/buildcache/pnpm-store:$PATH"
+
+RUN npm install --global corepack@latest && \
+  corepack enable pnpm && \
+  pnpm config set store-dir "$PNPM_HOME"
+
+WORKDIR /usr/src/app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
+
+COPY ./packages/sdk/package.json ./packages/sdk/package.json
+RUN --mount=type=cache,id=pnpm-native,target=/buildcache/pnpm-store pnpm --filter @immich/sdk install --frozen-lockfile
+
+COPY ./packages/sdk ./packages/sdk/
+RUN --mount=type=cache,id=pnpm-native,target=/buildcache/pnpm-store pnpm --filter @immich/sdk build
 
 COPY ./web/package.json ./web/package.json
-RUN --mount=type=cache,id=pnpm,target=/buildcache/pnpm-store pnpm --filter immich-web install --frozen-lockfile
+RUN --mount=type=cache,id=pnpm-native,target=/buildcache/pnpm-store pnpm --filter immich-web install --frozen-lockfile
 
 COPY ./i18n ./i18n/
 COPY ./web ./web/
@@ -52,7 +73,7 @@ COPY ./web ./web/
 ARG BUILD_ID
 ENV IMMICH_BUILD=${BUILD_ID}
 
-RUN --mount=type=cache,id=pnpm,target=/buildcache/pnpm-store pnpm --filter immich-web build
+RUN --mount=type=cache,id=pnpm-native,target=/buildcache/pnpm-store pnpm --filter immich-web build
 
 FROM sdk AS cli
 
